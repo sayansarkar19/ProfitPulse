@@ -1,4 +1,5 @@
 export interface SKU {
+  sysId?: string;
   id: string;
   name: string;
   category: string;
@@ -13,11 +14,13 @@ export interface SKU {
 export interface Signal {
   id: string;
   source: string;
+  sourceUrl?: string;
   type: 'commodity' | 'tariff' | 'labor' | 'sentiment';
   message: string;
   impact: 'low' | 'medium' | 'high';
   timestamp: string;
   changePercent: number;
+  commodity?: string;
 }
 
 export interface ActionLog {

@@ -3,12 +3,12 @@ import SKUTable from '../components/SKUTable';
 import RiskSummaryStrip from '../components/RiskSummaryStrip';
 import SKUDetailPanel from '../components/SKUDetailPanel';
 import { api } from '../api/servicenow';
-import { mockSignals } from '../data/mockData';
-import type { SKU } from '../types';
+import type { SKU, Signal } from '../types';
 import { Search } from 'lucide-react';
 
 export default function RiskExplorer() {
   const [skus, setSkus] = useState<SKU[]>([]);
+  const [signals, setSignals] = useState<Signal[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<'all' | 'critical' | 'watch' | 'safe'>('all');
@@ -16,8 +16,12 @@ export default function RiskExplorer() {
 
   useEffect(() => {
     async function loadData() {
-      const data = await api.getSKUs();
-      setSkus(data);
+      const [skuData, signalData] = await Promise.all([
+        api.getSKUs(),
+        api.getSignals(),
+      ]);
+      setSkus(skuData);
+      setSignals(signalData);
       setLoading(false);
     }
     loadData();
@@ -40,14 +44,14 @@ export default function RiskExplorer() {
   };
 
   if (loading) {
-    return <div className="text-gray-400">Loading SKUs...</div>;
+    return <div className="text-pulse-muted">Loading SKUs...</div>;
   }
 
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Risk Explorer</h1>
-        <p className="text-gray-400">Drill into SKU-level margin risk and exposure</p>
+        <h1 className="text-3xl font-bold text-pulse-text mb-2">Risk Explorer</h1>
+        <p className="text-pulse-muted">Drill into SKU-level margin risk and exposure</p>
       </div>
 
       <RiskSummaryStrip skus={skus} />
@@ -55,13 +59,13 @@ export default function RiskExplorer() {
       {/* Search + Filters */}
       <div className="flex flex-col md:flex-row gap-4 mb-6">
         <div className="flex-1 relative">
-          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500" />
+          <Search size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-pulse-faint" />
           <input
             type="text"
             placeholder="Search by SKU, product, or commodity..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full bg-pulse-card border border-gray-800 rounded-lg pl-10 pr-4 py-2.5 text-sm focus:outline-none focus:border-pulse-accent"
+            className="w-full bg-pulse-card border border-pulse-border rounded-lg pl-10 pr-4 py-2.5 text-sm text-pulse-text placeholder:text-pulse-faint shadow-pulse-card focus:outline-none focus:border-pulse-accent focus:ring-2 focus:ring-pulse-accent/20"
           />
         </div>
 
@@ -72,11 +76,11 @@ export default function RiskExplorer() {
               onClick={() => setFilter(f)}
               className={`px-4 py-2 rounded-lg text-sm font-medium capitalize transition-colors ${
                 filter === f
-                  ? 'bg-pulse-accent text-pulse-bg'
-                  : 'bg-pulse-card border border-gray-800 text-gray-400 hover:text-white'
+                  ? 'bg-pulse-accent text-white shadow-pulse-card'
+                  : 'bg-pulse-card border border-pulse-border text-pulse-muted hover:text-pulse-text hover:border-pulse-accent'
               }`}
             >
-              {f} <span className="opacity-60">({counts[f]})</span>
+              {f} <span className="opacity-70">({counts[f]})</span>
             </button>
           ))}
         </div>
@@ -90,16 +94,16 @@ export default function RiskExplorer() {
             selectedId={selectedSku?.id}
             onSelect={(sku) => setSelectedSku(sku)}
           />
-          <p className="text-xs text-gray-500 mt-4">
+          <p className="text-xs text-pulse-faint mt-4">
             Showing {filteredSkus.length} of {skus.length} SKUs
-            {!selectedSku && ' • Click a row to see details'}
+            {!selectedSku && ' · Click a row to see details'}
           </p>
         </div>
 
         {selectedSku && (
           <SKUDetailPanel
             sku={selectedSku}
-            signals={mockSignals}
+            signals={signals}
             onClose={() => setSelectedSku(null)}
           />
         )}
